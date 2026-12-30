@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0d11">
+  <title>Offline</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+           gap: 12px; padding: 24px; box-sizing: border-box; text-align: center;
+           background: #0b0d11; color: #f1f5f9; font-family: monospace; }
+    p { margin: 0; color: #94a3b8; }
+    button { margin-top: 8px; padding: 8px 16px; border: 1px solid #2b313d; border-radius: 6px;
+             background: #13161c; color: #34d399; font: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1 id="title">No connection</h1>
+  <p id="text">The server could not be reached.</p>
+  <button id="retry" type="button">Try again</button>
+  <script>
+    const lang = localStorage.getItem("myvps_lang") || (navigator.language.startsWith("pt") ? "pt" : "en");
+    if (lang === "pt") {
+      document.documentElement.lang = "pt-BR";
+      document.getElementById("title").textContent = "Sem conexão";
+      document.getElementById("text").textContent = "Não foi possível acessar o servidor.";
+      document.getElementById("retry").textContent = "Tentar de novo";
+    }
+    document.getElementById("retry").addEventListener("click", () => location.reload());
+    window.addEventListener("online", () => location.reload());
+  </script>
+</body>
+</html>

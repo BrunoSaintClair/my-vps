@@ -159,6 +159,17 @@ sudo systemctl enable --now my-vps
 
 ---
 
+## 📱 Instalar como App (PWA)
+
+O painel pode ser instalado no celular ou no computador:
+
+- **Android / Chrome / Edge:** abra o painel e escolha "Instalar app" no menu do navegador.
+- **iPhone / iPad (Safari):** toque em Compartilhar e depois em "Adicionar à Tela de Início".
+
+A instalação como app exige **HTTPS** (veja a seção de proxy reverso abaixo) ou acesso via `localhost`. Em `http://IP:8000` o painel continua funcionando normalmente no navegador.
+
+---
+
 ## 🌐 Configuração com Proxy Reverso e Domínio
 
 Se você deseja acessar via domínio (ex: `https://monitor.seudominio.com`) com certificado SSL automático:
