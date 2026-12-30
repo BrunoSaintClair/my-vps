@@ -9,7 +9,7 @@ from typing import Optional
 import docker
 import psutil
 from fastapi import FastAPI, Query, Request, Response, WebSocket, WebSocketDisconnect, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from schemas import HealthResponse, SystemMetricsResponse
@@ -23,6 +23,12 @@ UPDATE_INTERVAL = float(os.getenv("UPDATE_INTERVAL", "3.0"))
 AUTH_USERNAME = os.getenv("AUTH_USERNAME", "").strip()
 AUTH_PASSWORD = os.getenv("AUTH_PASSWORD", "").strip()
 AUTH_ENABLED = bool(AUTH_USERNAME and AUTH_PASSWORD)
+
+# Static PWA files the browser may request without credentials (exact paths only)
+PUBLIC_PATHS = {"/health", "/dashboard/offline.html"} | {
+    f"/dashboard/icons/{name}"
+    for name in ("icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png")
+}
 
 
 def verify_basic_credentials(auth_header: Optional[str]) -> bool:
@@ -186,7 +192,7 @@ if AUTH_ENABLED:
     @app.middleware("http")
     async def basic_auth_middleware(request: Request, call_next):
         # Health check endpoint remains accessible without auth for monitors/uptime checks
-        if request.url.path == "/health":
+        if request.url.path in PUBLIC_PATHS:
             return await call_next(request)
 
         auth_header = request.headers.get("Authorization")
@@ -457,6 +463,31 @@ async def websocket_system_metrics(
 
 frontend_dir = os.path.join(os.path.dirname(__file__), "frontend")
 if os.path.exists(frontend_dir):
+    # Declared before the mount so the app name can follow SERVER_NAME
+    @app.get("/dashboard/manifest.webmanifest", include_in_schema=False)
+    def web_manifest():
+        manifest = {
+            "name": SERVER_NAME,
+            "short_name": SERVER_NAME,
+            # Start at "/": Basic Auth is only reused on the /ws/data handshake when challenged at the root
+            "start_url": "../",
+            "scope": "../",
+            "display": "standalone",
+            "background_color": "#0b0d11",
+            "theme_color": "#0b0d11",
+            "icons": [
+                {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+                {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            ],
+        }
+        return JSONResponse(manifest, media_type="application/manifest+json")
+
+    # Served from the root so the service worker also covers start_url
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker():
+        return FileResponse(os.path.join(frontend_dir, "sw.js"), media_type="application/javascript")
+
     app.mount("/dashboard", StaticFiles(directory=frontend_dir, html=True), name="frontend_dashboard")
     # Redireciona a raiz "/" para o dashboard se chamado via navegador (HTML)
     @app.get("/ui", include_in_schema=False)
